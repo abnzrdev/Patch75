@@ -1,6 +1,8 @@
-<h1 align="center">Patch75</h1>
+# Patch75
 
-<p align="center">An offline-first 75-problem algorithm practice workspace for Linux and Android.</p>
+Offline algorithm practice for Linux and Android, built with Flutter/Dart and Python.
+
+[Project site](https://abnzrdev.github.io/Patch75/) · [Build and test](#build-and-test) · [Security boundaries](#security-boundaries)
 
 Patch75 keeps problem browsing, Python drafts, notes, local materials, progress,
 and FSRS review history on the device. It has no account, telemetry, analytics,
@@ -76,3 +78,6 @@ and historical-content boundaries are recorded in
 
 Architecture, archive format, Android setup, and third-party provenance are
 documented under [`docs/`](docs/).
+
+
+Presentation refined with [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
