@@ -81,3 +81,5 @@ documented under [`docs/`](docs/).
 
 
 Presentation refined with [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
+
+See [Learning workspace](docs/learning-workspace.md) for Plan, Implement, Reflect, local Git gates, and optional hosted coaching.

@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -eu
+dart format --output=none --set-exit-if-changed lib test integration_test tool
+flutter analyze --no-pub
+flutter test --no-pub
+case "$(uname -s)" in
+  Linux) flutter build linux --release --no-pub ;;
+  *) flutter build web --release --no-pub --no-wasm-dry-run ;;
+esac

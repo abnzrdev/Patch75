@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 
 abstract final class OltColors {
-  static const background = Color(0xFF090B09);
-  static const surface = Color(0xFF101310);
-  static const raised = Color(0xFF171B17);
-  static const border = Color(0xFF3D463D);
-  static const muted = Color(0xFFA7B0A7);
-  static const foreground = Color(0xFFF2F3ED);
-  static const readable = Color(0xFFD2D8D0);
-  static const signal = Color(0xFFB7FF3C);
-  static const danger = Color(0xFFFF6B57);
+  static const background = Color(0xFFF4F2FA);
+  static const surface = Color(0xFFFFFEFF);
+  static const raised = Color(0xFFF0EDF8);
+  static const border = Color(0xFFDCD6E9);
+  static const muted = Color(0xFF5D5773);
+  static const foreground = Color(0xFF1D1930);
+  static const readable = Color(0xFF3D3654);
+  static const signal = Color(0xFF6332CC);
+  static const accentSurface = Color(0xFFECE3FF);
+  static const editorBackground = Color(0xFF202131);
+  static const editorLine = Color(0xFF2B2C40);
+  static const editorForeground = Color(0xFFF1EFF9);
+  static const editorMuted = Color(0xFFA8A5BB);
+  static const danger = Color(0xFFA73042);
 }
 
 abstract final class OltSpace {
@@ -21,35 +26,46 @@ abstract final class OltSpace {
 }
 
 ThemeData buildOltTheme() => ThemeData(
-  brightness: Brightness.dark,
+  brightness: Brightness.light,
   scaffoldBackgroundColor: OltColors.background,
-  colorScheme: const ColorScheme.dark(
+  colorScheme: const ColorScheme.light(
     primary: OltColors.signal,
-    onPrimary: OltColors.background,
+    onPrimary: OltColors.surface,
+    primaryContainer: OltColors.accentSurface,
+    onPrimaryContainer: OltColors.signal,
+    secondary: OltColors.signal,
+    secondaryContainer: OltColors.accentSurface,
+    onSecondaryContainer: OltColors.signal,
+    outline: OltColors.border,
+    outlineVariant: OltColors.border,
     surface: OltColors.surface,
     onSurface: OltColors.foreground,
     error: OltColors.danger,
   ),
-  fontFamily: 'monospace',
   textSelectionTheme: const TextSelectionThemeData(
     cursorColor: OltColors.signal,
-    selectionColor: Color(0x557DBB1E),
+    selectionColor: Color(0x33734AE2),
   ),
   focusColor: OltColors.signal,
   splashFactory: NoSplash.splashFactory,
   visualDensity: VisualDensity.compact,
   navigationBarTheme: const NavigationBarThemeData(
     backgroundColor: OltColors.surface,
-    indicatorColor: Color(0x337DBB1E),
+    indicatorColor: Color(0x226332CC),
     height: 64,
   ),
+  dividerColor: OltColors.border,
   inputDecorationTheme: const InputDecorationTheme(
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.zero,
+      borderRadius: BorderRadius.all(Radius.circular(OltSpace.x2)),
+      borderSide: BorderSide(color: OltColors.border),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(OltSpace.x2)),
       borderSide: BorderSide(color: OltColors.border),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.zero,
+      borderRadius: BorderRadius.all(Radius.circular(OltSpace.x2)),
       borderSide: BorderSide(color: OltColors.signal, width: 2),
     ),
   ),
@@ -76,11 +92,13 @@ class OltPanel extends StatelessWidget {
   final Key? panelKey;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => Material(
     key: panelKey,
-    decoration: const BoxDecoration(
-      color: OltColors.surface,
-      border: Border.fromBorderSide(BorderSide(color: OltColors.border)),
+    color: OltColors.surface,
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      side: BorderSide(color: OltColors.border),
+      borderRadius: BorderRadius.all(Radius.circular(OltSpace.x3)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,14 +108,15 @@ class OltPanel extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: OltSpace.x2),
           alignment: Alignment.centerLeft,
           decoration: const BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: OltColors.border),
-              left: BorderSide(color: OltColors.signal, width: 2),
-            ),
+            border: Border(bottom: BorderSide(color: OltColors.border)),
           ),
           child: Text(
             label,
-            style: microStyle,
+            style: const TextStyle(
+              color: OltColors.muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -132,7 +151,9 @@ class OltButton extends StatelessWidget {
         minimumSize: const Size(44, 44),
         foregroundColor: signal ? OltColors.signal : OltColors.foreground,
         side: BorderSide(color: signal ? OltColors.signal : OltColors.border),
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(OltSpace.x2)),
+        ),
         textStyle: microStyle.copyWith(fontWeight: FontWeight.w700),
       ),
       child: Text(label),

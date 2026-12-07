@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
 
 import 'review_models.dart';
@@ -116,11 +117,14 @@ fsrs.Rating _rating(ReviewRating rating) => switch (rating) {
   ReviewRating.easy => fsrs.Rating.easy,
 };
 
+final _cardOffset = BigInt.parse('cbf29ce484222325', radix: 16);
+final _cardPrime = BigInt.from(0x100000001b3);
+final _cardMask = (BigInt.one << (kIsWeb ? 53 : 63)) - BigInt.one;
+
 int _stableCardId(String value) {
-  var hash = 0xcbf29ce484222325;
+  var hash = _cardOffset;
   for (final code in value.codeUnits) {
-    hash ^= code;
-    hash = (hash * 0x100000001b3) & 0x7fffffffffffffff;
+    hash = ((hash ^ BigInt.from(code)) * _cardPrime) & _cardMask;
   }
-  return hash;
+  return hash.toInt();
 }

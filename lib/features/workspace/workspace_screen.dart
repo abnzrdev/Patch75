@@ -6,12 +6,16 @@ import '../../app/app_controller.dart';
 import '../../core/design/olt_design.dart';
 import '../judge/judge_models.dart';
 import '../learning/learning_tools_panel.dart';
+import '../learning/plan_coach.dart';
+import '../learning/plan_feedback_provider.dart';
 import '../problems/problem.dart';
 import '../problems/problem_browser.dart';
 import '../portability/portability_screen.dart';
 import '../review/review_queue_screen.dart';
 import '../review/review_summary_sheet.dart';
 import 'python_code_theme.dart';
+import 'plan_steps.dart';
+import 'workspace_divider.dart';
 
 class WorkspaceScreen extends StatefulWidget {
   const WorkspaceScreen({required this.controller, super.key});
@@ -27,6 +31,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
   late final CodeLineEditingController _code;
   late final TextEditingController _notes;
   late String _loadedSlug;
+  final _question = TextEditingController();
+  List<String> _feedback = const [];
+  bool _checkingHosted = false;
+  bool _hostedFeedback = false;
+  String? _coachStatus;
+  int _coachRequest = 0;
+  static const _proxyUrl = String.fromEnvironment('PATCH75_COACH_URL');
   bool _pausedByLifecycle = false;
   bool _reviewPausedByLifecycle = false;
 
@@ -48,6 +59,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
   void _syncProblem() {
     if (_loadedSlug == widget.controller.problem.slug) return;
     _loadedSlug = widget.controller.problem.slug;
+    _question.clear();
+    _coachRequest++;
+    _checkingHosted = false;
+    _hostedFeedback = false;
+    _coachStatus = null;
+    _feedback = const [];
     _code.text = widget.controller.draft;
     _notes.text = widget.controller.notes;
   }
@@ -128,6 +145,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
     _code
       ..removeListener(_saveCode)
       ..dispose();
+    _question.dispose();
     _notes
       ..removeListener(_saveNotes)
       ..dispose();
@@ -140,7 +158,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
     builder: (context, _) {
-      final compact = MediaQuery.sizeOf(context).width < 900;
+      final compact =
+          MediaQuery.sizeOf(context).width < 980 ||
+          MediaQuery.sizeOf(context).height < 520;
       return Scaffold(
         body: SafeArea(
           child: Column(
@@ -180,7 +200,18 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
         bottomNavigationBar: compact
             ? NavigationBar(
                 selectedIndex: widget.controller.compactIndex,
-                onDestinationSelected: widget.controller.setCompactIndex,
+                onDestinationSelected: (index) {
+                  if (index == 1 &&
+                      widget.controller.compactIndex != 1 &&
+                      !_settings.containsKey(
+                        'learning.${widget.controller.problem.slug}.stage',
+                      )) {
+                    widget.controller.updateWorkspaceSettings({
+                      'learning.${widget.controller.problem.slug}.stage': 1,
+                    });
+                  }
+                  widget.controller.setCompactIndex(index);
+                },
                 labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                 destinations: const [
                   NavigationDestination(
@@ -194,7 +225,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
                   ),
                   NavigationDestination(
                     icon: Icon(Icons.attach_file),
-                    label: 'MATERIALS',
+                    label: 'GUIDANCE',
                   ),
                   NavigationDestination(
                     icon: Icon(Icons.notes),
@@ -207,22 +238,253 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
     },
   );
 
+  Map<String, Object?> get _settings => widget.controller.state.settings;
+
+  void _setLayout(String key, Object? value) =>
+      widget.controller.updateWorkspaceSettings({'workspace.$key': value});
+
+  Widget _sideButton(String label, IconData icon, VoidCallback onPressed) =>
+      IconButton(tooltip: label, icon: Icon(icon), onPressed: onPressed);
+
   Widget _desktopBody() {
     final focused = widget.controller.state.focusMode;
+    final problemOpen =
+        !focused && _settings['workspace.problemHidden'] != true;
+    final guidanceOpen =
+        !focused && _settings['workspace.guidanceHidden'] != true;
     return Padding(
       padding: const EdgeInsets.all(OltSpace.x2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(flex: 4, child: _problemPane()),
-          const SizedBox(width: OltSpace.x2),
-          Expanded(flex: 6, child: _editorPane()),
-          if (!focused) ...[
-            const SizedBox(width: OltSpace.x2),
-            Expanded(flex: 3, child: _rightPane()),
-          ],
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final sideBudget = constraints.maxWidth - 96 - 400;
+          const minimum = 220.0;
+          final leftMax = sideBudget - (guidanceOpen ? minimum : 0);
+          final left =
+              ((_settings['workspace.problemWidth'] as num?)?.toDouble() ??
+                      constraints.maxWidth * .23)
+                  .clamp(minimum, leftMax);
+          final rightMax = sideBudget - (problemOpen ? left : 0);
+          final right =
+              ((_settings['workspace.guidanceWidth'] as num?)?.toDouble() ??
+                      constraints.maxWidth * .23)
+                  .clamp(minimum, rightMax);
+          return Column(
+            children: [
+              if (!focused)
+                Row(
+                  children: [
+                    _sideButton(
+                      problemOpen ? 'Hide problem' : 'Show problem',
+                      Icons.view_sidebar_outlined,
+                      () => _setLayout('problemHidden', problemOpen),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () =>
+                          widget.controller.updateWorkspaceSettings({
+                            'workspace.problemWidth': null,
+                            'workspace.guidanceWidth': null,
+                            'workspace.problemHidden': null,
+                            'workspace.guidanceHidden': null,
+                            'workspace.planHeight': null,
+                            'workspace.planHidden': null,
+                          }),
+                      child: const Text('Reset layout'),
+                    ),
+                    const Spacer(),
+                    _sideButton(
+                      guidanceOpen ? 'Hide guidance' : 'Show guidance',
+                      Icons.tips_and_updates_outlined,
+                      () => _setLayout('guidanceHidden', guidanceOpen),
+                    ),
+                  ],
+                ),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (problemOpen) ...[
+                      SizedBox(width: left, child: _problemPane()),
+                      WorkspaceDivider(
+                        key: const Key('resize-problem'),
+                        label: 'Resize problem panel',
+                        onResize: (delta) => _setLayout(
+                          'problemWidth',
+                          (left + delta).clamp(minimum, leftMax),
+                        ),
+                        onToggle: () => _setLayout('problemHidden', true),
+                      ),
+                    ],
+                    Expanded(child: _learningPane(compact: false)),
+                    if (guidanceOpen) ...[
+                      WorkspaceDivider(
+                        key: const Key('resize-guidance'),
+                        label: 'Resize guidance panel',
+                        onResize: (delta) => _setLayout(
+                          'guidanceWidth',
+                          (right - delta).clamp(minimum, rightMax),
+                        ),
+                        onToggle: () => _setLayout('guidanceHidden', true),
+                      ),
+                      SizedBox(width: right, child: _rightPane()),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
+    );
+  }
+
+  String get _learningSession => 'learning.${widget.controller.problem.slug}';
+
+  List<String> get _steps =>
+      (_settings['$_learningSession.steps'] as List? ?? const [])
+          .whereType<String>()
+          .toList();
+
+  Future<void> _openSteps() {
+    final key = '$_learningSession.steps';
+    return showDialog<void>(
+      context: context,
+      builder: (_) => PlanSteps(
+        steps: _steps,
+        onCopyToCode: (step) {
+          final comment = step
+              .trim()
+              .split('\n')
+              .map((line) => '# $line')
+              .join('\n');
+          _code.text = '${_code.text.trimRight()}\n\n$comment\n';
+          widget.controller.updateWorkspaceSettings({
+            '$_learningSession.stage': 1,
+            'workspace.planHidden': false,
+          });
+        },
+        onChanged: (steps) =>
+            widget.controller.updateWorkspaceSettings({key: steps}),
+      ),
+    );
+  }
+
+  Widget _learningPane({required bool compact}) {
+    if (widget.controller.state.focusMode) return _editorPane();
+    final session = _learningSession;
+    final storedStage = _settings['$session.stage'];
+    final stage = storedStage is int && storedStage >= 0 && storedStage < 3
+        ? storedStage
+        : 0;
+    void save(String field, Object value) =>
+        widget.controller.updateWorkspaceSettings({'$session.$field': value});
+    final reflection = stage == 2;
+    final field = reflection ? 'reflection' : 'plan';
+    final writing = OltPanel(
+      label: reflection ? 'Reflection' : 'My solution plan',
+      child: Padding(
+        padding: const EdgeInsets.all(OltSpace.x3),
+        child: TextFormField(
+          key: ValueKey('$session.$field'),
+          initialValue: _settings['$session.$field'] as String? ?? '',
+          expands: true,
+          maxLines: null,
+          textAlignVertical: TextAlignVertical.top,
+          decoration: InputDecoration(
+            labelText: reflection ? 'Your reflection' : 'Your reasoning',
+            alignLabelWithHint: true,
+            hintText: reflection
+                ? 'What worked? Which case surprised you? Record time and space complexity and the pattern you would reuse.'
+                : 'Write the steps you would take before opening the editor.',
+          ),
+          onChanged: (text) => save(field, text),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 0, label: Text('Plan')),
+              ButtonSegment(value: 1, label: Text('Implement')),
+              ButtonSegment(value: 2, label: Text('Reflect')),
+            ],
+            selected: {stage},
+            onSelectionChanged: (value) {
+              if (value.single == 0) _setLayout('planHidden', false);
+              save('stage', value.single);
+            },
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: _openSteps,
+            icon: const Icon(Icons.format_list_numbered),
+            label: Text('My steps (${_steps.length})'),
+          ),
+        ),
+        if (reflection)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _openReviews,
+              icon: const Icon(Icons.event_repeat),
+              label: const Text('Open review queue'),
+            ),
+          ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final hidden = _settings['workspace.planHidden'] == true;
+              final contentHeight = constraints.maxHeight;
+              if (compact || reflection || contentHeight < 480) {
+                return stage == 1 ? _editorPane() : writing;
+              }
+              if (hidden) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => _setLayout('planHidden', false),
+                        child: const Text('Show plan'),
+                      ),
+                    ),
+                    Expanded(child: _editorPane()),
+                  ],
+                );
+              }
+              final max = contentHeight - 280;
+              final height =
+                  ((_settings['workspace.planHeight'] as num?)?.toDouble() ??
+                          contentHeight * .48)
+                      .clamp(136.0, max);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: height, child: writing),
+                  WorkspaceDivider(
+                    key: const Key('resize-plan'),
+                    label: 'Resize plan and editor',
+                    vertical: false,
+                    onResize: (delta) => _setLayout(
+                      'planHeight',
+                      (height + delta).clamp(136.0, max),
+                    ),
+                    onToggle: () => _setLayout('planHidden', true),
+                  ),
+                  Expanded(child: _editorPane()),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -230,9 +492,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
     padding: const EdgeInsets.all(OltSpace.x2),
     child: switch (index) {
       0 => _problemPane(),
-      1 => _editorPane(),
+      1 => _learningPane(compact: true),
       2 => _resultsPane(),
-      3 => _materialsPane(),
+      3 => _rightPane(),
       _ => _notesPane(),
     },
   );
@@ -270,11 +532,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
           const SizedBox(height: OltSpace.x4),
           Text(
             key: const Key('problem-title'),
-            widget.controller.problem.title.toUpperCase(),
+            widget.controller.problem.title,
             style: const TextStyle(
               color: OltColors.foreground,
-              fontSize: 44,
-              height: 1,
+              fontSize: 30,
+              height: 1.1,
               fontWeight: FontWeight.w900,
               letterSpacing: -1.5,
             ),
@@ -334,22 +596,23 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
 
   Widget _editorPane() => OltPanel(
     panelKey: const Key('editor-pane'),
-    label: 'LANG/PYTHON · DRAFT/LOCAL · EDITOR/RE-EDITOR',
+    label: 'Python · Local draft',
     child: Column(
       children: [
         Expanded(
           child: CodeEditor(
             key: const Key('code-editor'),
+            autofocus: false,
             controller: _code,
             padding: const EdgeInsets.all(OltSpace.x3),
             style: CodeEditorStyle(
               fontFamily: 'monospace',
               fontSize: 15,
               fontHeight: 1.45,
-              textColor: OltColors.foreground,
-              backgroundColor: OltColors.background,
-              cursorColor: OltColors.signal,
-              cursorLineColor: OltColors.raised,
+              textColor: OltColors.editorForeground,
+              backgroundColor: OltColors.editorBackground,
+              cursorColor: OltColors.editorForeground,
+              cursorLineColor: OltColors.editorLine,
               codeTheme: pythonCodeTheme,
             ),
             wordWrap: false,
@@ -436,22 +699,150 @@ class _WorkspaceScreenState extends State<WorkspaceScreen>
     ),
   );
 
-  Widget _rightPane() => OltPanel(
-    panelKey: const Key('right-pane'),
-    label: 'AUX/LEARNING+NOTES · DATA/LOCAL',
-    child: Column(
-      children: [
-        Expanded(child: _materialsContent()),
-        const Divider(height: 1, color: OltColors.border),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(OltSpace.x2),
-            child: _notesContent(),
+  void _checkPlan([String question = '']) {
+    final problem = widget.controller.problem;
+    setState(() {
+      _coachRequest++;
+      _checkingHosted = false;
+      _hostedFeedback = false;
+      _coachStatus = null;
+      _feedback = coachPlan(
+        plan: _settings['$_learningSession.plan'] as String? ?? '',
+        steps: _steps,
+        question: question,
+        example: problem.examples.firstOrNull?.input,
+      );
+    });
+  }
+
+  Future<void> _checkHosted() async {
+    final request = ++_coachRequest;
+    final problem = widget.controller.problem;
+    final question = _question.text;
+    setState(() {
+      _checkingHosted = true;
+      _hostedFeedback = false;
+      _coachStatus = 'Asking hosted coach…';
+      _feedback = const [];
+    });
+    try {
+      final result = await ProxyPlanFeedback(Uri.parse(_proxyUrl)).check({
+        'problem':
+            '${problem.title}\n${problem.description}\n${problem.constraints.join('\n')}',
+        'plan': _settings['$_learningSession.plan'] as String? ?? '',
+        'steps': _steps,
+        'question': question,
+      });
+      if (!mounted || request != _coachRequest) return;
+      setState(() {
+        _checkingHosted = false;
+        _hostedFeedback = true;
+        _coachStatus = null;
+        _feedback = result;
+      });
+    } catch (_) {
+      if (!mounted || request != _coachRequest) return;
+      _checkPlan(question);
+      setState(
+        () =>
+            _coachStatus = 'Hosted coach unavailable. Showing offline prompts.',
+      );
+    }
+  }
+
+  Widget _rightPane() {
+    final controller = widget.controller;
+    final hints = controller.problem.hints;
+    final revealed = controller.revealedHintLevels;
+    return OltPanel(
+      panelKey: const Key('right-pane'),
+      label: 'Guidance',
+      child: ListView(
+        padding: const EdgeInsets.all(OltSpace.x3),
+        children: [
+          Text(
+            _hostedFeedback ? 'Hosted AI feedback' : 'Offline coach',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: OltSpace.x2),
+          FilledButton.tonal(
+            onPressed: _checkPlan,
+            child: const Text('Check my plan'),
+          ),
+          if (_coachStatus case final status?)
+            Semantics(liveRegion: true, child: Text(status)),
+          if (_feedback.isNotEmpty)
+            Semantics(
+              liveRegion: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final prompt in _feedback)
+                    Padding(
+                      padding: const EdgeInsets.only(top: OltSpace.x2),
+                      child: Text(prompt),
+                    ),
+                ],
+              ),
+            ),
+          const Divider(height: OltSpace.x6),
+          for (final level in revealed)
+            ExpansionTile(
+              key: ValueKey('${controller.problem.slug}-hint-$level'),
+              initiallyExpanded: level == revealed.last,
+              title: Text('Hint $level'),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(OltSpace.x3),
+                  child: Text(hints[level - 1]),
+                ),
+              ],
+            ),
+          if (revealed.length < hints.length)
+            OutlinedButton(
+              onPressed: controller.revealNextHint,
+              child: Text(switch (revealed.length) {
+                0 => 'Reveal a small clue',
+                1 => 'Reveal a stronger hint',
+                _ => 'Reveal the approach',
+              }),
+            ),
+          const SizedBox(height: OltSpace.x3),
+          TextField(
+            controller: _question,
+            textInputAction: TextInputAction.send,
+            onSubmitted: _checkPlan,
+            decoration: InputDecoration(
+              labelText: 'Ask about your plan',
+              suffixIcon: IconButton(
+                tooltip: 'Ask coach',
+                icon: const Icon(Icons.send_outlined),
+                onPressed: () => _checkPlan(_question.text),
+              ),
+            ),
+          ),
+          if (_proxyUrl.isNotEmpty) ...[
+            const SizedBox(height: OltSpace.x2),
+            const Text(
+              'Hosted coaching shares the problem, plan, steps and question with Groq.',
+            ),
+            OutlinedButton(
+              onPressed: _checkingHosted ? null : _checkHosted,
+              child: const Text('Send to hosted coach'),
+            ),
+          ],
+          const Divider(height: OltSpace.x6),
+          ExpansionTile(
+            title: const Text('Study tools'),
+            children: [
+              SizedBox(height: 340, child: _materialsPane()),
+              SizedBox(height: 240, child: _notesPane()),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _resultsPane() => OltPanel(
     panelKey: const Key('results-pane'),
@@ -749,16 +1140,7 @@ class _StatusRail extends StatelessWidget {
                 ),
                 const SizedBox(width: OltSpace.x4),
               ],
-              if (!compact)
-                const Expanded(
-                  child: Text(
-                    'APP/OLT-001 · MODE/OFFLINE · DATA/LOCAL · LANG/PYTHON',
-                    style: microStyle,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                )
-              else
-                const Spacer(),
+              const Spacer(),
               if (compact)
                 Flexible(
                   child: Text(
@@ -811,7 +1193,7 @@ class _StatusRail extends StatelessWidget {
                 ),
               ),
               if (!compact)
-                OltButton(label: 'BROWSE/75', onPressed: onBrowse)
+                OltButton(label: 'BROWSE PROBLEMS', onPressed: onBrowse)
               else
                 IconButton(
                   tooltip: 'Browse Patch75',
@@ -820,7 +1202,7 @@ class _StatusRail extends StatelessWidget {
                 ),
               if (!compact)
                 OltButton(
-                  label: 'REVIEW/${controller.dueReviewCount}',
+                  label: 'REVIEW (${controller.dueReviewCount})',
                   signal: controller.dueReviewCount > 0,
                   onPressed: onReview,
                 )

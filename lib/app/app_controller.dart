@@ -679,6 +679,14 @@ class AppController extends ChangeNotifier {
     selectProblem(problems[(index + offset) % problems.length]);
   }
 
+  void updateWorkspaceSettings(Map<String, Object?> values) {
+    state = state.copyWith(
+      settings: {...state.settings, ...values},
+      updatedAtUtc: _touch('settings'),
+    );
+    _changed();
+  }
+
   void updateDraft(String value) {
     state = state.copyWith(
       drafts: {...state.drafts, '${problem.slug}:python': value},
