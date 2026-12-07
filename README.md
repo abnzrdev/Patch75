@@ -41,7 +41,7 @@ See [SECURITY.md](docs/SECURITY.md) and
 
 ## Build and test
 
-Requirements: Flutter 3.44.x/Dart 3.12.x, the Linux desktop toolchain, Java 17,
+Requirements: Flutter 3.47.7 (CI), the Linux desktop toolchain, Java 17,
 and an Android SDK. Docker is optional and is used only for Linux Run Code.
 
 ```bash
