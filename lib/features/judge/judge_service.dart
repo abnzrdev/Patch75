@@ -194,7 +194,7 @@ class AndroidPythonJudgeService implements JudgeService {
       'sourceCode': request.sourceCode,
       'selectedTests': request.selectedTests,
       'mode': request.mode.name,
-      'tests': tests.map((test) => test.toJson()).toList(),
+      'tests': tests.map((test) => test.toAndroidJson()).toList(),
     });
     if (utf8.encode(payload).length > 256 * 1024) {
       throw ArgumentError('Judge payload exceeds 262144 bytes');

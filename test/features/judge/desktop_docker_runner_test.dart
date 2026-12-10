@@ -86,12 +86,10 @@ void main() {
 }
 
 Future<Map<String, Object?>> _runHarness(String payload) async {
-  final process = await Process.start('python3', [
-    '-I',
-    '-B',
-    '-c',
-    pythonHarness,
-  ]);
+  final process = await Process.start(
+    Platform.environment['PATCH75_TEST_PYTHON'] ?? 'python3',
+    ['-I', '-B', '-c', pythonHarness],
+  );
   process.stdin.write(payload);
   await process.stdin.close();
   final output = await utf8.decoder.bind(process.stdout).join();

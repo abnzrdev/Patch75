@@ -11,19 +11,29 @@ advertising, or cloud sync.
 ## What works
 
 - 75 original Patch75 exercises with prompts, examples, constraints, starter code, and deterministic tests
-- responsive Problem → Code → Results → Materials/Notes workspace
-- per-problem drafts, notes, timers, hints, complexity checks, and local materials
-- local review scheduling and validated ZIP progress export/import
-- Linux Run Code through a loopback-only, locked-down Docker bridge
-- Android Run Code in a non-exported separate Python service process
+- A resizable three-column workspace for the problem, reasoning and code, and guidance
+- Light, dark, and system themes with locally saved preferences
+- Per-problem drafts, notes, timers, clues, complexity checks, and materials
+- Local review scheduling and validated ZIP progress export/import
+- Linux Run Code through a loopback-only Docker bridge
+- Android Run Code, Run Tests, and Submit in a separate, non-exported Python process
 
-Linux structured Run Tests and Submit are intentionally disabled until they can
-use the same hardened Docker boundary. Web builds support studying and editing
-only; they never execute Python.
+Web supports study, editing, and browser-local storage. Linux Run Tests and
+Submit are disabled. Android tests call `solve(data)` with the bundled inputs.
+Run Tests checks sample cases. Submit also checks edge cases and opens a
+reflection after acceptance. Patch75 saves the latest structured result and
+submission history per problem. Workers stop automatically on timeout.
 
-| Workspace | Focus mode |
-|---|---|
-| ![Patch75 workspace with original Two Sum exercise](docs/images/original-pack-workspace.png) | ![Patch75 focus mode with original Two Sum exercise](docs/images/original-pack-focus.png) |
+## Guidance
+
+The offline coach provides rule-based prompts about plan structure and
+predefined clues for each exercise. It cannot evaluate arbitrary code or
+free-form reasoning. The optional hosted coach sends the problem, plan,
+steps, and question to Groq when the learner requests hosted feedback.
+
+Patch75 draws on DBox research for learner-authored steps and incremental
+guidance. Patch75 is independent of ETH Zurich and makes no claims about
+measured learning outcomes. [DBox project](https://peachlab.inf.ethz.ch/projects/dbox/) · [CHI paper](https://doi.org/10.1145/3706598.3713748)
 
 ## Security boundaries
 
@@ -54,6 +64,10 @@ flutter build linux --release
 flutter build apk --release
 ```
 
+For the browser, run `flutter run -d chrome`. To bundle rendering assets
+locally, run `flutter build web --no-web-resources-cdn`. Python regression
+tests use `python3` or the executable specified by `PATCH75_TEST_PYTHON`.
+
 Start the Linux app and optional judge with `scripts/start-linux.sh`, or run the
 bridge alone with `scripts/start-desktop-judge.sh`.
 
@@ -82,4 +96,4 @@ documented under [`docs/`](docs/).
 
 Presentation refined with [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
 
-See [Learning workspace](docs/learning-workspace.md) for Plan, Implement, Reflect, local Git gates, and optional hosted coaching.
+See [Learning workspace](docs/learning-workspace.md) for study controls, local Git gates, and optional hosted coaching.

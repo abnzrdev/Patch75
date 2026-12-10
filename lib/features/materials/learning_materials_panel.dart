@@ -52,7 +52,10 @@ class LearningMaterialsPanel extends StatelessWidget {
           padding: const EdgeInsets.only(top: OltSpace.x2),
           child: Text(
             errorMessage!,
-            style: const TextStyle(color: OltColors.danger, fontSize: 12),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontSize: 12,
+            ),
           ),
         ),
       const SizedBox(height: OltSpace.x2),
@@ -88,7 +91,7 @@ class LearningMaterialsPanel extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => Dialog.fullscreen(
-        backgroundColor: OltColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         child: Column(
           children: [
             SizedBox(
@@ -111,7 +114,10 @@ class LearningMaterialsPanel extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1, color: OltColors.border),
+            Divider(
+              height: 1,
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
             Expanded(child: MaterialViewer(material: material)),
           ],
         ),
@@ -135,9 +141,11 @@ class _MaterialRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: OltColors.raised,
-      border: Border.fromBorderSide(BorderSide(color: OltColors.border)),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      border: Border.fromBorderSide(
+        BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
     ),
     child: Padding(
       padding: const EdgeInsets.all(OltSpace.x2),

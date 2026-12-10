@@ -1,10 +1,14 @@
 # Learning workspace and optional hosted coaching
 
-Patch75 uses the Plan → Implement → Reflect workflow. Write an approach in your own words, then use My steps to edit, order or break it down. Check my plan gives deterministic offline prompts. Reveal hints one level at a time. A step action can append the step as a Python comment. Keep your reflection with the problem, and open the existing Review queue for due practice. A passing submission on a platform with structured execution uses the existing FSRS scheduler.
+Write your reasoning above the Python editor. Use Solution steps to add, edit,
+reorder, or nest actions. A step action can append the step as a Python comment.
+Check my plan gives rule-based prompts about plan structure. Each clue is
+predefined for the exercise. A passing structured submission opens a reflection
+dialog and schedules the existing FSRS review.
 
 On a wide display, drag the two column dividers or the divider above the editor. Tab to a divider and use the arrow keys to resize or Enter to collapse it. Use the panel buttons to restore a panel and Reset layout to return to the default sizes. Narrow displays use navigation destinations. Plans, steps, reflections and layout preferences use backward-compatible keys in the existing state file. The web version stores that state in local storage for the current browser and origin. Browser execution, native file attachments and native archives require a supported native build.
 
-The learner authors each step and requests feedback, following the interaction described in [Ma et al., CHI 2025](https://doi.org/10.1145/3706598.3713748) and the [PEACH Lab project](https://peachlab.inf.ethz.ch/projects/dbox/). Patch75 adds a separate reflection phase, an offline prompt generator, progressive exercise hints and FSRS integration. The implementation uses Patch75 code and assets under the repository license. It incorporates no DBox code, art, study materials, or dataset.
+The learner authors each step and requests feedback, following the interaction described in [Ma et al., CHI 2025](https://doi.org/10.1145/3706598.3713748) and the [PEACH Lab project](https://peachlab.inf.ethz.ch/projects/dbox/). Patch75 adds a post-submission reflection, an offline prompt generator, progressive exercise hints and FSRS integration. The implementation uses Patch75 code and assets under the repository license. It incorporates no DBox code, art, study materials, or dataset.
 
 ## Run locally
 

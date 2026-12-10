@@ -10,6 +10,8 @@ class WorkspaceDivider extends StatefulWidget {
     super.key,
   });
 
+  static const thickness = 12.0;
+
   final String label;
   final ValueChanged<double> onResize;
   final VoidCallback onToggle;
@@ -75,14 +77,14 @@ class _WorkspaceDividerState extends State<WorkspaceDivider> {
                 ? null
                 : (event) => widget.onResize(event.delta.dy),
             child: Container(
-              width: widget.vertical ? 24 : null,
-              height: widget.vertical ? null : 24,
+              width: widget.vertical ? WorkspaceDivider.thickness : null,
+              height: widget.vertical ? null : WorkspaceDivider.thickness,
               color: _focus.hasFocus ? colors.primaryContainer : null,
               alignment: Alignment.center,
-              child: Icon(
-                widget.vertical ? Icons.drag_indicator : Icons.drag_handle,
-                size: 18,
-                color: colors.primary,
+              child: Container(
+                width: widget.vertical ? 1 : double.infinity,
+                height: widget.vertical ? double.infinity : 1,
+                color: _focus.hasFocus ? colors.primary : colors.outline,
               ),
             ),
           ),

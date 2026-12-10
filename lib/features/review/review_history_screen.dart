@@ -60,10 +60,12 @@ class _ReviewHistoryScreenState extends State<ReviewHistoryScreen> {
               Container(
                 margin: const EdgeInsets.only(bottom: OltSpace.x2),
                 padding: const EdgeInsets.all(OltSpace.x3),
-                decoration: const BoxDecoration(
-                  color: OltColors.raised,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   border: Border.fromBorderSide(
-                    BorderSide(color: OltColors.border),
+                    BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                 ),
                 child: Text(

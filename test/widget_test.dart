@@ -29,8 +29,11 @@ void main() {
       ),
     );
 
-    expect(find.text('PATCH75'), findsOneWidget);
-    expect(find.textContaining('PROBLEM/0001'), findsOneWidget);
+    expect(find.text('Patch75'), findsOneWidget);
+    expect(find.byTooltip('Reset layout'), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('problem-pane'))).dy, 60);
+    expect(tester.getSize(find.byKey(const Key('resize-problem'))).width, 12);
+    expect(find.textContaining('Problems /'), findsOneWidget);
     expect(
       tester
           .widgetList<RichText>(find.byType(RichText))
@@ -75,11 +78,17 @@ void main() {
     await tester.pumpWidget(OfflineTrainerApp(controller: controller));
     await tester.tap(find.text('CODE'));
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('run-code')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('run-code')));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('RESULTS'));
+    await tester.pumpAndSettle();
     expect(find.text('RUN/PASSED · TIME/6MS'), findsOneWidget);
     expect(find.text('hello\n'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('copy-output')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('copy-output')));
     await tester.pump();
     expect(clipboard, 'hello\nwarning');
@@ -107,7 +116,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('right-pane')), findsNothing);
-    expect(find.text('EXIT FOCUS'), findsOneWidget);
+    expect(find.byTooltip('Exit focus mode'), findsOneWidget);
     await _disposeEditor(tester);
   });
 

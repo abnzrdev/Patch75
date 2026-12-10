@@ -125,14 +125,20 @@ class _PortabilityScreenState extends State<PortabilityScreen> {
           child: ListView(
             padding: const EdgeInsets.all(OltSpace.x4),
             children: [
-              const Text(
+              Text(
                 'Move your learning progress between devices.',
-                style: TextStyle(color: OltColors.foreground, fontSize: 18),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 18,
+                ),
               ),
               const SizedBox(height: OltSpace.x2),
-              const Text(
+              Text(
                 'Exports stay on your device unless you explicitly save or share them. Imported files are validated before anything changes.',
-                style: TextStyle(color: OltColors.readable, height: 1.5),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: OltSpace.x6),
               Wrap(
@@ -169,13 +175,18 @@ class _PortabilityScreenState extends State<PortabilityScreen> {
                 const SizedBox(height: OltSpace.x4),
                 Text(
                   _message!,
-                  style: const TextStyle(color: OltColors.readable),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
               ],
               const SizedBox(height: OltSpace.x6),
-              const Text(
+              Text(
                 'For same-network transfer, export the ZIP and send it with LocalSend or another tool you trust. The app never starts a network service.',
-                style: TextStyle(color: OltColors.muted, height: 1.5),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
               ),
             ],
           ),

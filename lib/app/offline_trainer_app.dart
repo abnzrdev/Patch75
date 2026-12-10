@@ -10,10 +10,18 @@ class OfflineTrainerApp extends StatelessWidget {
   final AppController controller;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'Patch75',
-    theme: buildOltTheme(),
-    home: WorkspaceScreen(controller: controller),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Patch75',
+      theme: buildOltTheme(),
+      darkTheme: buildOltTheme(Brightness.dark),
+      themeMode: ThemeMode.values.firstWhere(
+        (mode) => mode.name == controller.state.settings['workspace.theme'],
+        orElse: () => ThemeMode.system,
+      ),
+      home: WorkspaceScreen(controller: controller),
+    ),
   );
 }
