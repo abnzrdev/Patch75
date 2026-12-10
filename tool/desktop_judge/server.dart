@@ -55,20 +55,45 @@ Future<void> _handle(HttpRequest request) async {
 }
 
 Future<Map<String, Object?>> _judge(Map<String, Object?> json) async {
-  final request = JudgeRequest(
-    problemSlug: json['problemSlug'] as String? ?? '',
-    language: json['language'] as String? ?? '',
-    sourceCode: json['sourceCode'] as String? ?? '',
-    selectedTests: List<String>.from(
-      json['selectedTests'] as List? ?? const [],
-    ),
-    mode: JudgeMode.values.byName(json['mode'] as String? ?? 'tests'),
-  );
-  request.validate();
-  if (request.language != 'python' || request.mode != JudgeMode.scratch) {
-    throw const FormatException('Only Python scratch execution is enabled');
+  if (json case {
+    'problemSlug': final String slug,
+    'language': 'python',
+    'mode': 'scratch',
+    'sourceCode': final String source,
+  } when source.trim().isNotEmpty) {
+    final request = JudgeRequest(
+      problemSlug: slug,
+      language: 'python',
+      sourceCode: source,
+      selectedTests: const [],
+      mode: JudgeMode.scratch,
+    );
+    try {
+      request.validate();
+    } on ArgumentError catch (error) {
+      throw FormatException(error.message ?? 'Invalid scratch request');
+    }
+    return _runScratch(request);
   }
+  throw const FormatException(
+    'A Python scratch request with source is required',
+  );
+}
 
+const _bridgeTimeout = Duration(seconds: 10);
+
+Map<String, Object?> _timeoutResult(Duration timeout) => {
+  'status': 'timeout',
+  'stdout': '',
+  'stderr': 'Time Limit Exceeded',
+  'executionTimeMs': timeout.inMilliseconds,
+  'memoryUsageBytes': null,
+  'passedTests': 0,
+  'totalTests': 0,
+  'testResults': const [],
+};
+
+Future<Map<String, Object?>> _runScratch(JudgeRequest request) async {
   final name = 'patch75-run-${DateTime.now().microsecondsSinceEpoch}';
   final process = await Process.start('docker', dockerArguments(name));
   process.stdin.write(dockerPayload(request, const []));
@@ -78,19 +103,22 @@ Future<Map<String, Object?>> _judge(Map<String, Object?> json) async {
       _readBounded(process.stdout, _maxRequestBytes),
       _readBounded(process.stderr, _maxRequestBytes),
       process.exitCode,
-    ]).timeout(const Duration(seconds: 10));
+    ]).timeout(_bridgeTimeout);
     final output = utf8.decode(values[0] as List<int>, allowMalformed: true);
     final error = utf8.decode(values[1] as List<int>, allowMalformed: true);
+    // Alpine's timeout utility forwards the watchdog's SIGTERM exit status.
+    if (values[2] == 143) return _timeoutResult(dockerScratchTimeout);
     if (values[2] != 0) {
       throw StateError(error.isEmpty ? 'Docker execution failed' : error);
     }
     return Map<String, Object?>.from(jsonDecode(output) as Map);
-  } on Object {
+  } on Object catch (error) {
     process.kill();
     await Process.run('docker', ['kill', name]).timeout(
       const Duration(seconds: 3),
       onTimeout: () => ProcessResult(0, -1, '', 'Docker cleanup timed out'),
     );
+    if (error is TimeoutException) return _timeoutResult(_bridgeTimeout);
     rethrow;
   }
 }

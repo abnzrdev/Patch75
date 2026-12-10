@@ -20,6 +20,7 @@ void main() {
     expect(arguments, containsAll(['--network', 'none']));
     expect(arguments, containsAll(['--cap-drop', 'ALL']));
     expect(arguments, contains('--read-only'));
+    expect(arguments, containsAllInOrder(['--init', 'timeout', '3', 'python']));
     expect(arguments, containsAll(['--pids-limit', '64']));
     expect(arguments, containsAll(['--memory', '128m']));
     expect(arguments.join(' '), isNot(contains(request.sourceCode)));

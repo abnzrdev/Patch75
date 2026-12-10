@@ -3,10 +3,13 @@ import 'dart:convert';
 import 'judge_models.dart';
 
 const dockerImage = 'python:3.13-alpine';
+const dockerScratchTimeout = Duration(seconds: 3);
 
 List<String> dockerArguments(String containerName) => [
   'run',
   '--rm',
+  // Python must receive the watchdog signal as a regular process.
+  '--init',
   '--name',
   containerName,
   '--network',
@@ -31,7 +34,7 @@ List<String> dockerArguments(String containerName) => [
   '-i',
   dockerImage,
   'timeout',
-  '3',
+  dockerScratchTimeout.inSeconds.toString(),
   'python',
   '-I',
   '-B',
