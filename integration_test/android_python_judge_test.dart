@@ -65,5 +65,20 @@ def solve(data):
       tests,
     );
     expect(timeout.status, JudgeStatus.timeout);
+    expect(timeout.executionTimeMs, 7000);
+    expect(timeout.stderr, 'Time Limit Exceeded');
+
+    final recovered = await service.run(
+      const JudgeRequest(
+        problemSlug: 'two-sum',
+        language: 'python',
+        sourceCode: 'def solve(data): return [1, 2]',
+        mode: JudgeMode.submit,
+        selectedTests: ['sample-1'],
+      ),
+      tests,
+    );
+    expect(recovered.status, JudgeStatus.passed);
+    expect(recovered.passedTests, 1);
   });
 }
