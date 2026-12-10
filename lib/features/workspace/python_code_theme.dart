@@ -22,17 +22,20 @@ final _pythonMode = Mode(
 );
 
 const pythonHighlightStyles = <String, TextStyle>{
-  'keyword': TextStyle(color: Color(0xFFB7FF3C), fontWeight: FontWeight.w700),
+  'keyword': TextStyle(color: Color(0xFFD5A6FF), fontWeight: FontWeight.w700),
   'title.class': TextStyle(color: Color(0xFFFFD166)),
   'title.function': TextStyle(color: Color(0xFF7FDBFF)),
   'type': TextStyle(color: Color(0xFFFF9F68)),
   'built_in': TextStyle(color: Color(0xFFFF9F68)),
   'string': TextStyle(color: Color(0xFFA8D08D)),
   'number': TextStyle(color: Color(0xFFC9A7FF)),
-  'comment': TextStyle(color: OltColors.muted, fontStyle: FontStyle.italic),
+  'comment': TextStyle(
+    color: OltColors.editorMuted,
+    fontStyle: FontStyle.italic,
+  ),
   'operator': TextStyle(color: Color(0xFFFF7A90)),
   'literal': TextStyle(color: Color(0xFFC9A7FF)),
-  'meta': TextStyle(color: OltColors.muted),
+  'meta': TextStyle(color: OltColors.editorMuted),
 };
 
 final pythonCodeTheme = CodeHighlightTheme(

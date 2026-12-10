@@ -29,8 +29,11 @@ void main() {
       ),
     );
 
-    expect(find.text('PATCH75'), findsOneWidget);
-    expect(find.textContaining('PROBLEM/0001'), findsOneWidget);
+    expect(find.text('Patch75'), findsOneWidget);
+    expect(find.byTooltip('Reset layout'), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('problem-pane'))).dy, 60);
+    expect(tester.getSize(find.byKey(const Key('resize-problem'))).width, 12);
+    expect(find.textContaining('Problems /'), findsOneWidget);
     expect(
       tester
           .widgetList<RichText>(find.byType(RichText))
@@ -44,7 +47,7 @@ void main() {
     expect(find.byKey(const Key('problem-pane')), findsOneWidget);
     expect(find.byKey(const Key('editor-pane')), findsOneWidget);
     expect(find.byKey(const Key('right-pane')), findsOneWidget);
-    expect(find.text('NO LOCAL MATERIALS'), findsOneWidget);
+    expect(find.text('Offline coach'), findsOneWidget);
     await _disposeEditor(tester);
   });
 
@@ -75,11 +78,17 @@ void main() {
     await tester.pumpWidget(OfflineTrainerApp(controller: controller));
     await tester.tap(find.text('CODE'));
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('run-code')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('run-code')));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('RESULTS'));
+    await tester.pumpAndSettle();
     expect(find.text('RUN/PASSED · TIME/6MS'), findsOneWidget);
     expect(find.text('hello\n'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('copy-output')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('copy-output')));
     await tester.pump();
     expect(clipboard, 'hello\nwarning');
@@ -107,7 +116,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('right-pane')), findsNothing);
-    expect(find.text('EXIT FOCUS'), findsOneWidget);
+    expect(find.byTooltip('Exit focus mode'), findsOneWidget);
     await _disposeEditor(tester);
   });
 
@@ -128,7 +137,7 @@ void main() {
     expect(find.text('PROBLEM'), findsOneWidget);
     expect(find.text('CODE'), findsOneWidget);
     expect(find.text('RESULTS'), findsOneWidget);
-    expect(find.text('MATERIALS'), findsOneWidget);
+    expect(find.text('GUIDANCE'), findsOneWidget);
     expect(find.text('NOTES'), findsOneWidget);
 
     await tester.tap(find.text('CODE'));
@@ -172,6 +181,9 @@ void main() {
     expect(editor.style!.codeTheme, pythonCodeTheme);
     expect(editor.padding, const EdgeInsets.all(12));
 
+    await tester.ensureVisible(find.text('Study tools'));
+    await tester.tap(find.text('Study tools'));
+    await tester.pumpAndSettle();
     final notes = tester.widget<TextField>(
       find.byKey(const Key('notes-field')),
     );
@@ -236,7 +248,7 @@ void main() {
   });
 
   testWidgets('Android landscape layout has no overflow', (tester) async {
-    tester.view.physicalSize = const Size(1000, 450);
+    tester.view.physicalSize = const Size(960, 450);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -246,9 +258,9 @@ void main() {
     );
 
     expect(find.byKey(const Key('problem-pane')), findsOneWidget);
-    await tester.tap(find.text('MATERIALS'));
+    await tester.tap(find.text('GUIDANCE'));
     await tester.pump();
-    expect(find.byKey(const Key('materials-scroll')), findsOneWidget);
+    expect(find.text('Offline coach'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _disposeEditor(tester);
   });

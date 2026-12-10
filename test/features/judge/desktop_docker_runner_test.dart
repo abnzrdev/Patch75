@@ -20,6 +20,7 @@ void main() {
     expect(arguments, containsAll(['--network', 'none']));
     expect(arguments, containsAll(['--cap-drop', 'ALL']));
     expect(arguments, contains('--read-only'));
+    expect(arguments, containsAllInOrder(['--init', 'timeout', '3', 'python']));
     expect(arguments, containsAll(['--pids-limit', '64']));
     expect(arguments, containsAll(['--memory', '128m']));
     expect(arguments.join(' '), isNot(contains(request.sourceCode)));
@@ -86,12 +87,10 @@ void main() {
 }
 
 Future<Map<String, Object?>> _runHarness(String payload) async {
-  final process = await Process.start('python3', [
-    '-I',
-    '-B',
-    '-c',
-    pythonHarness,
-  ]);
+  final process = await Process.start(
+    Platform.environment['PATCH75_TEST_PYTHON'] ?? 'python3',
+    ['-I', '-B', '-c', pythonHarness],
+  );
   process.stdin.write(payload);
   await process.stdin.close();
   final output = await utf8.decoder.bind(process.stdout).join();

@@ -45,10 +45,12 @@ class CustomTestEditor extends StatelessWidget {
               key: ValueKey(item.id),
               margin: const EdgeInsets.only(bottom: OltSpace.x2),
               padding: const EdgeInsets.all(OltSpace.x2),
-              decoration: const BoxDecoration(
-                color: OltColors.raised,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 border: Border.fromBorderSide(
-                  BorderSide(color: OltColors.border),
+                  BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
                 ),
               ),
               child: Column(
@@ -95,13 +97,21 @@ class CustomTestEditor extends StatelessWidget {
       if (controller.customJudgeResult != null)
         Container(
           padding: const EdgeInsets.all(OltSpace.x2),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: OltColors.border)),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
           ),
           child: Text(
-            'CUSTOM RESULTS · ${controller.customJudgeResult!.passedTests}/'
-            '${controller.customJudgeResult!.totalTests} PASSED\n'
-            '${controller.customJudgeResult!.stderr}',
+            [
+              'Custom outputs',
+              for (final result in controller.customJudgeResult!.testResults)
+                result.error ?? result.output,
+              if (controller.customJudgeResult!.stderr.isNotEmpty)
+                controller.customJudgeResult!.stderr,
+            ].join('\n'),
           ),
         ),
     ],
@@ -191,7 +201,10 @@ class _CustomTestDialogState extends State<_CustomTestDialog> {
                 ),
               ),
           if (error != null)
-            Text(error!, style: const TextStyle(color: OltColors.danger)),
+            Text(
+              error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
         ],
       ),
     ),

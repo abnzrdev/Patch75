@@ -12,11 +12,14 @@ void main() {
     const service = AndroidPythonJudgeService();
     expect(await service.isAvailable(), isTrue);
     const tests = [
-      JudgeTestInput(
+      JudgeTestInput.verified(
         id: 'sample-1',
+        expected: [1, 2],
         values: {
-          'nums': [8, 6, 11, 3],
-          'target': 14,
+          'arguments': [
+            [8, 3, 11, 6],
+            14,
+          ],
         },
       ),
     ];
@@ -26,15 +29,14 @@ void main() {
         problemSlug: 'two-sum',
         language: 'python',
         sourceCode: '''
-from typing import List
-class Solution:
-    def twoSum(self, nums: List[int], target: int) -> List[int]:
-        seen = {}
-        for index, value in enumerate(nums):
-            if target - value in seen:
-                return [seen[target - value], index]
-            seen[value] = index
-        return []
+def solve(data):
+    nums, target = data["arguments"]
+    seen = {}
+    for index, value in enumerate(nums):
+        if target - value in seen:
+            return [seen[target - value], index]
+        seen[value] = index
+    return []
 ''',
         selectedTests: ['sample-1'],
       ),
@@ -46,8 +48,7 @@ class Solution:
       const JudgeRequest(
         problemSlug: 'two-sum',
         language: 'python',
-        sourceCode:
-            'class Solution:\n    def twoSum(self, nums, target): return []',
+        sourceCode: 'def solve(data): return []',
         selectedTests: ['sample-1'],
       ),
       tests,
@@ -58,12 +59,26 @@ class Solution:
       const JudgeRequest(
         problemSlug: 'two-sum',
         language: 'python',
-        sourceCode:
-            'class Solution:\n    def twoSum(self, nums, target):\n        while True: pass',
+        sourceCode: 'def solve(data):\n    while True: pass',
         selectedTests: ['sample-1'],
       ),
       tests,
     );
     expect(timeout.status, JudgeStatus.timeout);
+    expect(timeout.executionTimeMs, 7000);
+    expect(timeout.stderr, 'Time Limit Exceeded');
+
+    final recovered = await service.run(
+      const JudgeRequest(
+        problemSlug: 'two-sum',
+        language: 'python',
+        sourceCode: 'def solve(data): return [1, 2]',
+        mode: JudgeMode.submit,
+        selectedTests: ['sample-1'],
+      ),
+      tests,
+    );
+    expect(recovered.status, JudgeStatus.passed);
+    expect(recovered.passedTests, 1);
   });
 }

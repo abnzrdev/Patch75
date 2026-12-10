@@ -67,8 +67,8 @@ class _ComplexityCheckPanelState extends State<ComplexityCheckPanel> {
           '${result!.explanation}\n${widget.expectedExplanation}',
           style: TextStyle(
             color: result!.status == ComplexityStatus.correct
-                ? OltColors.signal
-                : OltColors.foreground,
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurface,
             height: 1.45,
           ),
         ),

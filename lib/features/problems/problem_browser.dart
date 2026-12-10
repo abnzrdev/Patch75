@@ -47,7 +47,7 @@ class _ProblemBrowserState extends State<ProblemBrowser> {
         .length;
 
     return Material(
-      color: OltColors.background,
+      color: Theme.of(context).colorScheme.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -100,15 +100,19 @@ class _ProblemBrowserState extends State<ProblemBrowser> {
           Expanded(
             child: ListView.separated(
               itemCount: visible.length,
-              separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: OltColors.border),
+              separatorBuilder: (_, _) => Divider(
+                height: 1,
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
               itemBuilder: (context, index) {
                 final problem = visible[index];
                 final state = widget.progress[problem.slug] ?? 'new';
                 return ListTile(
                   minTileHeight: 48,
-                  shape: const Border(
-                    left: BorderSide(color: OltColors.border),
+                  shape: Border(
+                    left: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   title: Text(problem.title),
                   subtitle: Text(

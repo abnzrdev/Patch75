@@ -59,7 +59,7 @@ class MaterialViewer extends StatelessWidget {
                     ? Icons.picture_as_pdf_outlined
                     : Icons.movie_outlined,
                 size: 48,
-                color: OltColors.muted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(height: OltSpace.x3),
               Text(material.name, textAlign: TextAlign.center),
@@ -136,10 +136,15 @@ class _LocalTextState extends State<_LocalText> {
             onTapLink: (_, _, _) {},
             styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
                 .copyWith(
-                  p: const TextStyle(color: OltColors.foreground, height: 1.55),
-                  code: const TextStyle(
-                    color: OltColors.signal,
-                    backgroundColor: OltColors.raised,
+                  p: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    height: 1.55,
+                  ),
+                  code: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     fontFamily: 'monospace',
                   ),
                 ),

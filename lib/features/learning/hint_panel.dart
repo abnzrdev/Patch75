@@ -27,9 +27,11 @@ class HintPanel extends StatelessWidget {
           key: ValueKey('hint-level-$level'),
           margin: const EdgeInsets.only(bottom: OltSpace.x2),
           padding: const EdgeInsets.all(OltSpace.x3),
-          decoration: const BoxDecoration(
-            color: OltColors.raised,
-            border: Border.fromBorderSide(BorderSide(color: OltColors.border)),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            border: Border.fromBorderSide(
+              BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+            ),
           ),
           child: Text(
             '${_label(level)}\n${hints[level - 1]}',

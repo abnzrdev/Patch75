@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import re
 import time
 import typing
 
@@ -40,19 +41,45 @@ SAFE_BUILTINS = {
 }
 
 
+def _result_json(value):
+    return json.dumps(value, separators=(",", ":"), sort_keys=True, allow_nan=False)
+
+
+def _matches(slug, input_data, output, expected):
+    if slug != "two-sum" or expected == []:
+        return _result_json(output) == _result_json(expected)
+    values, target = input_data["arguments"]
+    return (
+        isinstance(output, list)
+        and len(output) == 2
+        and all(type(index) is int for index in output)
+        and 0 <= output[0] < output[1] < len(values)
+        and values[output[0]] + values[output[1]] == target
+    )
+
+
 def run(payload_json):
     payload = json.loads(payload_json)
     mode = payload.get("mode", "tests")
     if (
-        payload.get("problemSlug") != "two-sum"
+        not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", payload.get("problemSlug", ""))
         or payload.get("language") != "python"
         or len(payload.get("sourceCode", "").encode()) > 65536
         or mode not in ("scratch", "tests", "submit")
     ):
         raise ValueError("Invalid judge request")
     tests = payload.get("tests", [])
-    if mode != "scratch" and not 0 < len(tests) <= 100:
-        raise ValueError("Select between 1 and 100 tests")
+    if mode != "scratch":
+        if not isinstance(tests, list) or not 0 < len(tests) <= 100:
+            raise ValueError("Select between 1 and 100 tests")
+        for test in tests:
+            if (
+                not isinstance(test, dict)
+                or not isinstance(test.get("id"), str)
+                or not isinstance(test.get("input"), dict)
+                or (mode == "submit" and "expected" not in test)
+            ):
+                raise ValueError("Invalid judge test case")
 
     captured_out, captured_err = io.StringIO(), io.StringIO()
     results = []
@@ -72,26 +99,23 @@ def run(payload_json):
         ):
             exec(compile(payload["sourceCode"], "submission.py", "exec"), namespace)
             if mode != "scratch":
-                solution = namespace["Solution"]()
+                solve = namespace.get("solve")
+                if not callable(solve):
+                    raise TypeError("Define a callable solve(data)")
                 for test in tests:
-                    nums, target = test["nums"], test["target"]
-                    output = solution.twoSum(list(nums), target)
-                    valid = (
-                        isinstance(output, list)
-                        and len(output) == 2
-                        and all(
-                            isinstance(index, int) and 0 <= index < len(nums)
-                            for index in output
-                        )
-                        and output[0] != output[1]
-                        and nums[output[0]] + nums[output[1]] == target
+                    answer = solve(json.loads(json.dumps(test["input"])))
+                    output = _result_json(answer)
+                    verified = "expected" in test
+                    expected = _result_json(test["expected"]) if verified else ""
+                    valid = not verified or _matches(
+                        payload["problemSlug"], test["input"], answer, test["expected"]
                     )
                     results.append(
                         {
                             "id": test["id"],
                             "passed": valid,
-                            "output": json.dumps(output, separators=(",", ":")),
-                            "expected": "two distinct indices whose values sum to target",
+                            "output": output,
+                            "expected": expected,
                             "error": None if valid else "Wrong Answer",
                         }
                     )

@@ -46,7 +46,9 @@ class ReviewQueueScreen extends StatelessWidget {
                         '${due.length} DUE',
                         key: const Key('review-due-count'),
                         style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(color: OltColors.signal),
+                            ?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                       ),
                       Text('ESTIMATED $estimate MIN', style: microStyle),
                       OltButton(
@@ -194,7 +196,10 @@ class _ReviewSettingsDialogState extends State<_ReviewSettingsDialog> {
             decoration: const InputDecoration(labelText: 'Hard target minutes'),
           ),
           if (error != null)
-            Text(error!, style: const TextStyle(color: OltColors.danger)),
+            Text(
+              error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
         ],
       ),
     ),
@@ -242,9 +247,11 @@ class _ReviewCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: OltSpace.x2),
     padding: const EdgeInsets.all(OltSpace.x3),
-    decoration: const BoxDecoration(
-      color: OltColors.raised,
-      border: Border.fromBorderSide(BorderSide(color: OltColors.border)),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      border: Border.fromBorderSide(
+        BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
     ),
     child: Wrap(
       spacing: OltSpace.x2,

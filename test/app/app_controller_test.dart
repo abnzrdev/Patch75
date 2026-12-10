@@ -34,6 +34,51 @@ void main() {
     expect(controller.state.testHistory['two-sum'], ['passed:1/1']);
   });
 
+  test('restores structured results and clears them persistently', () async {
+    final problem = Problem.fromJson(
+      jsonDecode(_problemJson) as Map<String, Object?>,
+    );
+    final first = AppController(
+      problem: problem,
+      state: const AppState(),
+      judgeService: _PassingJudge(),
+    );
+    addTearDown(first.dispose);
+    await first.runTests(submit: true);
+    final restored = AppController(
+      problem: problem,
+      state: AppState.fromJson(
+        jsonDecode(jsonEncode(first.state.toJson())) as Map<String, Object?>,
+      ),
+    );
+    addTearDown(restored.dispose);
+    expect(restored.judgeMode, JudgeMode.submit);
+    expect(restored.judgeResult?.status, JudgeStatus.passed);
+    expect(restored.state.progress[problem.slug], 'solved');
+    restored.clearJudgeResult();
+    restored.selectProblem(problem);
+    expect(restored.judgeResult, isNull);
+  });
+
+  test('reports empty and oversized source without becoming stuck', () async {
+    final judge = _CapturingJudge();
+    final controller = AppController(
+      problem: Problem.fromJson(
+        jsonDecode(_problemJson) as Map<String, Object?>,
+      ),
+      state: const AppState(),
+      judgeService: judge,
+    );
+    addTearDown(controller.dispose);
+    for (final source in ['  ', 'x' * (JudgeRequest.maxSourceBytes + 1)]) {
+      controller.updateDraft(source);
+      await controller.runCode();
+      expect(controller.judgeResult?.status, JudgeStatus.error);
+      expect(controller.judging, isFalse);
+      expect(judge.lastRequest, isNull);
+    }
+  });
+
   test('runs scratch code without changing learning state', () async {
     final judge = _CapturingJudge();
     final controller = AppController(

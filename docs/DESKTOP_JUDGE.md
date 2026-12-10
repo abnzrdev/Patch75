@@ -21,3 +21,13 @@ array, never a host shell. The container has:
 
 The image is currently `python:3.13-alpine`. Pinning it by digest and scanning
 that digest remain release-hardening work.
+
+Run the live bridge regression in a second terminal while the bridge is running.
+
+```bash
+python3 tool/desktop_judge/smoke_test.py
+```
+
+The regression checks scratch execution, syntax and runtime errors, the
+container user, the read-only root, network isolation, rejected requests,
+and recovery after the three-second timeout.

@@ -38,6 +38,7 @@ class AppController extends ChangeNotifier {
        now = now ?? DateTime.now {
     this.reviewRepository =
         reviewRepository ?? LocalReviewRepository(this.reviewScheduler);
+    _restoreJudgeResult();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!_timerPaused) {
         final timers = {...state.timerSeconds};
@@ -133,12 +134,53 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String get _resultKey => 'judge.latest.${problem.slug}';
+
+  void _restoreJudgeResult() {
+    judgeResult = null;
+    judgeMode = null;
+    final saved = state.settings[_resultKey];
+    if (saved is! Map<String, Object?>) return;
+    try {
+      judgeResult = JudgeResult.fromJson(saved);
+      judgeMode = JudgeMode.values.byName(saved['mode'] as String);
+    } on Object {
+      judgeResult = null;
+      judgeMode = null;
+    }
+  }
+
+  Future<JudgeResult> _runJudge(
+    JudgeRequest request,
+    List<JudgeTestInput> cases,
+  ) async {
+    try {
+      request.validate();
+      if (request.sourceCode.trim().isEmpty) {
+        throw ArgumentError('Enter Python code before running.');
+      }
+      return await judgeService.run(request, cases);
+    } on ArgumentError catch (error) {
+      return JudgeResult(
+        status: JudgeStatus.error,
+        stdout: '',
+        stderr: error.message.toString(),
+        executionTimeMs: 0,
+        memoryUsageBytes: null,
+        passedTests: 0,
+        totalTests: cases.length,
+        testResults: const [],
+      );
+    }
+  }
+
   Future<void> runCode() async {
+    if (judging) return;
     final problemSlug = problem.slug;
     judging = true;
     judgeMode = JudgeMode.scratch;
     notifyListeners();
-    final result = await judgeService.run(
+    final result = await _runJudge(
       JudgeRequest(
         problemSlug: problem.slug,
         language: 'python',
@@ -154,6 +196,7 @@ class AppController extends ChangeNotifier {
       return;
     }
     judgeResult = result;
+    judgeMode = JudgeMode.scratch;
     judgeAvailable = result.status != JudgeStatus.unavailable;
     notifyListeners();
   }
@@ -161,24 +204,32 @@ class AppController extends ChangeNotifier {
   void clearJudgeResult() {
     judgeResult = null;
     judgeMode = null;
-    notifyListeners();
+    updateWorkspaceSettings({_resultKey: null});
   }
 
   Future<void> runTests({required bool submit}) async {
+    if (judging) return;
     final problemSlug = problem.slug;
     judging = true;
-    judgeMode = submit ? JudgeMode.submit : JudgeMode.tests;
+    final mode = submit ? JudgeMode.submit : JudgeMode.tests;
+    judgeMode = mode;
     notifyListeners();
     final cases = problem.testCases
         .where((test) => submit || test.sample)
-        .map((test) => JudgeTestInput(id: test.id, values: test.input))
+        .map(
+          (test) => JudgeTestInput.verified(
+            id: test.id,
+            values: test.input,
+            expected: test.expected,
+          ),
+        )
         .toList();
-    final result = await judgeService.run(
+    final result = await _runJudge(
       JudgeRequest(
         problemSlug: problemSlug,
         language: 'python',
         sourceCode: draft,
-        mode: submit ? JudgeMode.submit : JudgeMode.tests,
+        mode: mode,
         selectedTests: cases.map((test) => test.id).toList(),
       ),
       cases,
@@ -189,9 +240,15 @@ class AppController extends ChangeNotifier {
       return;
     }
     judgeResult = result;
+    judgeMode = mode;
     judgeAvailable = result.status != JudgeStatus.unavailable;
     final previous = state.testHistory[problemSlug] ?? const <String>[];
     state = state.copyWith(
+      settings: {
+        ...state.settings,
+        _resultKey: {...result.toJson(), 'mode': mode.name},
+      },
+      updatedAtUtc: _touch('settings'),
       testHistory: {
         ...state.testHistory,
         problemSlug: [
@@ -290,7 +347,7 @@ class AppController extends ChangeNotifier {
     final values = selected == null
         ? customTests.where((item) => item.enabled).toList()
         : [selected];
-    if (values.isEmpty) return;
+    if (values.isEmpty || judging) return;
     judging = true;
     customJudgeResult = null;
     notifyListeners();
@@ -298,7 +355,7 @@ class AppController extends ChangeNotifier {
       for (final value in values)
         JudgeTestInput(id: value.id, values: value.input),
     ];
-    customJudgeResult = await judgeService.run(
+    customJudgeResult = await _runJudge(
       JudgeRequest(
         problemSlug: problem.slug,
         language: 'python',
@@ -662,7 +719,7 @@ class AppController extends ChangeNotifier {
 
   void selectProblem(Problem value) {
     problem = value;
-    judgeResult = null;
+    _restoreJudgeResult();
     state = state.copyWith(
       selectedProblemSlug: value.slug,
       progress: {
@@ -677,6 +734,14 @@ class AppController extends ChangeNotifier {
     final index = problems.indexWhere((value) => value.slug == problem.slug);
     if (index < 0) return;
     selectProblem(problems[(index + offset) % problems.length]);
+  }
+
+  void updateWorkspaceSettings(Map<String, Object?> values) {
+    state = state.copyWith(
+      settings: {...state.settings, ...values},
+      updatedAtUtc: _touch('settings'),
+    );
+    _changed();
   }
 
   void updateDraft(String value) {

@@ -38,7 +38,24 @@ class JudgeRequest {
 enum JudgeStatus { passed, failed, timeout, error, unavailable }
 
 class JudgeTestInput {
-  const JudgeTestInput({required this.id, required this.values});
+  const JudgeTestInput({required this.id, required this.values})
+    : expected = null,
+      verified = false;
+
+  const JudgeTestInput.verified({
+    required this.id,
+    required this.values,
+    required this.expected,
+  }) : verified = true;
+
+  final bool verified;
+  final Object? expected;
+
+  Map<String, Object?> toAndroidJson() => {
+    'id': id,
+    'input': values,
+    if (verified) 'expected': expected,
+  };
 
   final String id;
   final Map<String, Object?> values;
@@ -95,6 +112,26 @@ class JudgeResult {
         .map((value) => JudgeTestResult.fromJson(value as Map<String, Object?>))
         .toList(),
   );
+
+  Map<String, Object?> toJson() => {
+    'status': status.name,
+    'stdout': stdout,
+    'stderr': stderr,
+    'executionTimeMs': executionTimeMs,
+    'memoryUsageBytes': memoryUsageBytes,
+    'passedTests': passedTests,
+    'totalTests': totalTests,
+    'testResults': [
+      for (final test in testResults)
+        {
+          'id': test.id,
+          'passed': test.passed,
+          'output': test.output,
+          'expected': test.expected,
+          'error': test.error,
+        },
+    ],
+  };
 
   final JudgeStatus status;
   final String stdout;
